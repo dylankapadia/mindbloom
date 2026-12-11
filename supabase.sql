@@ -39,18 +39,28 @@ alter table public.posts    enable row level security;
 alter table public.hearts   enable row level security;
 alter table public.reports  enable row level security;
 
+drop policy if exists "profiles readable" on public.profiles;
 create policy "profiles readable"  on public.profiles for select using (true);
+drop policy if exists "profiles insert own" on public.profiles;
 create policy "profiles insert own" on public.profiles for insert with check (auth.uid() = id);
+drop policy if exists "profiles update own" on public.profiles;
 create policy "profiles update own" on public.profiles for update using (auth.uid() = id) with check (auth.uid() = id);
 
+drop policy if exists "posts readable" on public.posts;
 create policy "posts readable"   on public.posts for select using (not hidden);
+drop policy if exists "posts insert own" on public.posts;
 create policy "posts insert own" on public.posts for insert with check (auth.uid() = user_id);
+drop policy if exists "posts delete own" on public.posts;
 create policy "posts delete own" on public.posts for delete using (auth.uid() = user_id);
 
+drop policy if exists "hearts readable" on public.hearts;
 create policy "hearts readable"   on public.hearts for select using (true);
+drop policy if exists "hearts insert own" on public.hearts;
 create policy "hearts insert own" on public.hearts for insert with check (auth.uid() = user_id);
+drop policy if exists "hearts delete own" on public.hearts;
 create policy "hearts delete own" on public.hearts for delete using (auth.uid() = user_id);
 
+drop policy if exists "reports insert own" on public.reports;
 create policy "reports insert own" on public.reports for insert with check (auth.uid() = user_id);
 
 -- Rate limit: one post per 20 seconds per user
@@ -84,8 +94,11 @@ create table if not exists public.user_data (
   check (pg_column_size(data) < 200000)
 );
 alter table public.user_data enable row level security;
+drop policy if exists "own data select" on public.user_data;
 create policy "own data select" on public.user_data for select using (auth.uid() = user_id);
+drop policy if exists "own data insert" on public.user_data;
 create policy "own data insert" on public.user_data for insert with check (auth.uid() = user_id);
+drop policy if exists "own data update" on public.user_data;
 create policy "own data update" on public.user_data for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 -- Lets a signed-in user permanently delete their own account (cascades to profile, posts, hearts, user_data)
