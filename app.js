@@ -11,7 +11,8 @@ const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); r
 
 const STORE = 'mindbloom:v1';
 let state = (() => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } })();
-state.logs ??= {}; state.moods ??= {};
+state.logs ??= {}; state.moods ??= {}; state.settings ??= { theme: 'system', calm: false };
+const applySettings = () => { const r = document.documentElement; state.settings.theme === 'system' ? r.removeAttribute('data-theme') : (r.dataset.theme = state.settings.theme); r.dataset.motion = state.settings.calm ? 'calm' : ''; };
 const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {} window.MB?.onSave?.(); };
 
 /* ---------- content ---------- */
@@ -548,18 +549,24 @@ addEventListener('mindbloom:log', e => { // lets other widgets (e.g. Reflect cha
   if (/^#\/tracker\/?$/.test(location.hash)) route();
 });
 $('#pointsPill').addEventListener('click', () => { location.hash = '#/tracker/stats'; });
+applySettings();
 state.profile ? boot() : startOnboarding();
 
 /* Bridge used by cloud.js (account + sync). */
 window.MB = {
   onSave: null, toast,
-  export: () => ({ v: 1, profile: state.profile, logs: state.logs, moods: state.moods, badges: state.badges || {} }),
+  export: () => ({ v: 1, profile: state.profile, logs: state.logs, moods: state.moods, badges: state.badges || {}, settings: state.settings }),
+  getName: () => state.profile?.name || '',
+  getSettings: () => state.settings,
+  setSettings(p) { Object.assign(state.settings, p); state.settingsTouched = true; applySettings(); save(); },
+  setName(n) { if (state.profile) { state.profile.name = n; save(); route(); } },
   wipe: () => { try { localStorage.removeItem(STORE); } catch {} },
   merge(c) { // union habit days, local moods win on the same day, adopt cloud profile if this device has none
     if (!c || typeof c !== 'object') return;
     for (const [k, ids] of Object.entries(c.logs || {})) state.logs[k] = [...new Set([...(state.logs[k] || []), ...ids])].filter(id => actById[id]);
     state.moods = { ...(c.moods || {}), ...state.moods };
     state.badges = { ...(c.badges || {}), ...(state.badges || {}) };
+    if (!state.settingsTouched) state.settings = { ...state.settings, ...(c.settings || {}) };
     const hadProfile = !!state.profile; state.profile ??= c.profile; save();
     if (!state.profile) return;
     if (!hadProfile) { $('#onboarding').hidden = true; boot(); } else route();

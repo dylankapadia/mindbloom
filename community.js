@@ -38,6 +38,7 @@
     async init() {},
     async getMe() { return local.me || null; },
     async join({ name, avatar }) { local.me = { id: 'me', name, avatar, total: 0, week: 0, streak: 0, level: 1, created: Date.now() }; saveLocal(); return local.me; },
+    async updateProfile(patch) { if (!local.me) return; Object.assign(local.me, patch); saveLocal(); },
     async sync(s) { if (!local.me) return; Object.assign(local.me, { total: s.total, week: s.week, streak: s.streak, level: s.level }); saveLocal(); },
     async leaderboard(kind) {
       const all = [...SEED_MEMBERS, ...(local.me ? [{ ...local.me, me: true }] : [])];
@@ -81,6 +82,10 @@
       if (!session) { const r = await sb.auth.signInAnonymously(); if (r.error) throw r.error; session = r.data.session; }
       const { data, error } = await sb.from('profiles').upsert({ id: session.user.id, name, avatar }).select().single();
       if (error) throw error; return (meCache = row(data, session.user.id));
+    },
+    async updateProfile(patch) {
+      if (!meCache) return;
+      const { error } = await sb.from('profiles').update(patch).eq('id', meCache.id); if (error) throw error; Object.assign(meCache, patch);
     },
     async sync(s) {
       if (!meCache) return;
