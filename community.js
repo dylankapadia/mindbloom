@@ -98,7 +98,7 @@
       if (error) throw error; return data.map(d => row(d, meCache?.id));
     },
     async posts() {
-      const { data, error } = await sb.from('posts').select('id,body,created_at,user_id,profiles(name,avatar),hearts(user_id)').order('created_at', { ascending: false }).limit(50);
+      const { data, error } = await sb.from('posts').select('id,body,created_at,user_id,profiles!posts_user_id_fkey(name,avatar),hearts(user_id)').order('created_at', { ascending: false }).limit(50);
       if (error) throw error;
       const me = meCache?.id;
       return data.map(p => ({ id: p.id, body: p.body, created: new Date(p.created_at).getTime(), name: p.profiles?.name || 'Someone', avatar: p.profiles?.avatar || '🌱', hearts: p.hearts.length, hearted: p.hearts.some(h => h.user_id === me), mine: p.user_id === me }));
