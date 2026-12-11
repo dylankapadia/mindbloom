@@ -229,3 +229,16 @@ body:has(#onboarding:not([hidden])) .ask-fab{display:none}
 .ask-panel.reflect .ask-head{background:linear-gradient(135deg,var(--lilac),var(--rose));color:#2b1a4a}
 .ask-panel.reflect .bubble.me{background:#8b5cf6}
 .bubble.crisis{background:color-mix(in srgb,var(--peach) 28%,var(--card));border:2px solid var(--peach)}
+
+/* Account modal */
+.acct-back{position:fixed;inset:0;z-index:80;background:rgba(30,25,60,.5);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px;animation:rise .25s both}
+.acct{position:relative;width:min(460px,100%);max-height:92vh;overflow:auto}
+.acct h2{font-size:1.6rem;margin-bottom:8px}.acct p{color:var(--muted);margin-bottom:14px}
+.acct-x{position:absolute;top:14px;right:14px;background:var(--bg)}
+.acct-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.acct-status{font-size:.88rem;min-height:1.2em}
+.acct-priv{display:block;margin-top:14px;color:var(--muted);font-size:.74rem;line-height:1.4}
+.btn.google{width:100%;background:#fff;color:#2b2d42;border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.btn.danger{color:#d64545}
+.or{text-align:center;color:var(--muted);margin:12px 0;font-size:.85rem}
+@media (max-width:640px){.topbar .chip-btn{padding:8px 11px}}

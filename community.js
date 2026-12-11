@@ -33,6 +33,8 @@
 
   const demo = {
     mode: 'demo',
+    client: () => null,
+    reset() {},
     async init() {},
     async getMe() { return local.me || null; },
     async join({ name, avatar }) { local.me = { id: 'me', name, avatar, total: 0, week: 0, streak: 0, level: 1, created: Date.now() }; saveLocal(); return local.me; },
@@ -57,12 +59,15 @@
   let sb = null, meCache = null, syncTimer = null;
   const live = {
     mode: 'live',
+    client: () => sb,
+    reset() { meCache = null; },
     async init() {
+      if (sb) return;
       if (!window.supabase) await new Promise((res, rej) => {
         const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
         s.onload = res; s.onerror = () => rej(new Error('Could not load Supabase client')); document.head.appendChild(s);
       });
-      sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+      sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, flowType: 'pkce' } });
     },
     async getMe() {
       if (meCache) return meCache;

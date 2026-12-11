@@ -19,5 +19,15 @@ To make it live for everyone:
 
 ### Safety built in
 - Posts: 280 chars, no links, positivity word filter, 1 post per 20 s, auto-hidden after 3 reports.
-- Only display name, avatar, points and streak are public. No emails are collected (anonymous sign-in).
+- Only display name, avatar, points and streak are public. Emails are collected only if a user signs in for cloud sync.
 - Leaderboard points are self-reported by each client, so treat it as a friendly board.
+
+## Accounts & cloud sync (Google / email)
+After the steps above, in Supabase:
+1. **Authentication → Sign In / Providers → Google:** create an OAuth *Web* client in [Google Cloud Console](https://console.cloud.google.com/apis/credentials). Add `https://<your-project>.supabase.co/auth/v1/callback` as an authorized redirect URI, then paste the Client ID and Secret into Supabase.
+2. **Authentication → URL Configuration:** set *Site URL* to your Pages URL and add it (plus `http://localhost:5173/`) under *Redirect URLs*.
+3. **Authentication → Sign In / Providers:** enable *Allow manual linking* so anonymous visitors can upgrade in place.
+4. Re-run the new section at the bottom of `supabase.sql` if you ran it earlier.
+
+Email sign-in works with no extra setup (Supabase's built-in mailer is rate-limited on the free plan; Google isn't).
+Only signed-in users have their tracker uploaded; anonymous visitors stay on-device. Users can download or delete everything from the 👤 / ☁️ button.

@@ -74,3 +74,23 @@ begin
 end $$;
 drop trigger if exists reports_autohide on public.reports;
 create trigger reports_autohide after insert on public.reports for each row execute function public.hide_reported();
+
+-- ===== Accounts & cloud sync (run after the section above) =====
+-- Enable: Authentication -> Providers -> Google, and Authentication -> Sign In -> "Allow manual linking".
+create table if not exists public.user_data (
+  user_id    uuid primary key references auth.users(id) on delete cascade,
+  data       jsonb not null default '{}',
+  updated_at timestamptz not null default now(),
+  check (pg_column_size(data) < 200000)
+);
+alter table public.user_data enable row level security;
+create policy "own data select" on public.user_data for select using (auth.uid() = user_id);
+create policy "own data insert" on public.user_data for insert with check (auth.uid() = user_id);
+create policy "own data update" on public.user_data for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Lets a signed-in user permanently delete their own account (cascades to profile, posts, hearts, user_data)
+create or replace function public.delete_my_account() returns void language sql security definer set search_path = public, auth as $$
+  delete from auth.users where id = auth.uid();
+$$;
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;

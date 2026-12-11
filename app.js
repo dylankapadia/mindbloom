@@ -12,7 +12,7 @@ const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); r
 const STORE = 'mindbloom:v1';
 let state = (() => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } })();
 state.logs ??= {}; state.moods ??= {};
-const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {} };
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {} window.MB?.onSave?.(); };
 
 /* ---------- content ---------- */
 const ACTIVITIES = [
@@ -158,7 +158,7 @@ function startOnboarding() {
   const draft = { name: '', goals: [], mood: null };
   const steps = [
     () => `<div class="mascot">🌱</div><h1>Hi, I'm Sprout!</h1><p>Welcome to Mindbloom, a happy little corner of the internet for good news, tiny habits and a calmer, sharper mind.</p>
-      <div class="ob-actions"><button class="btn" data-next>Let's grow together →</button></div>`,
+      <div class="ob-actions"><button class="btn" data-next>Let's grow together →</button>${Community.live ? '<button class="btn ghost" data-signin>I already have an account</button>' : ''}</div>`,
     () => `<div class="mascot">👋</div><h1>What should I call you?</h1><p>Just a first name or a nickname is perfect.</p>
       <input class="ob-input" id="obName" maxlength="20" placeholder="Your name" autocomplete="given-name" value="${esc(draft.name)}">
       <div class="ob-actions" style="margin-top:22px"><button class="btn" data-next id="nameNext" ${draft.name ? '' : 'disabled'}>Nice to meet you →</button></div>`,
@@ -182,6 +182,7 @@ function startOnboarding() {
     $$('[data-mood]', el).forEach(b => b.addEventListener('click', () => { draft.mood = +b.dataset.mood; $$('[data-mood]', el).forEach(x => x.classList.toggle('on', x === b)); $('#moodNext').disabled = false; }));
     $('[data-next]', el)?.addEventListener('click', () => go(1));
     $('[data-finish]', el)?.addEventListener('click', finish);
+    $('[data-signin]', el)?.addEventListener('click', () => dispatchEvent(new Event('mindbloom:account')));
     if (i === steps.length - 1) confetti(160);
   };
   const go = d => { const s = $('.ob-step', el); s.classList.add('out'); setTimeout(() => { i += d; draw(); }, 230); };
@@ -548,3 +549,19 @@ addEventListener('mindbloom:log', e => { // lets other widgets (e.g. Reflect cha
 });
 $('#pointsPill').addEventListener('click', () => { location.hash = '#/tracker/stats'; });
 state.profile ? boot() : startOnboarding();
+
+/* Bridge used by cloud.js (account + sync). */
+window.MB = {
+  onSave: null, toast,
+  export: () => ({ v: 1, profile: state.profile, logs: state.logs, moods: state.moods, badges: state.badges || {} }),
+  wipe: () => { try { localStorage.removeItem(STORE); } catch {} },
+  merge(c) { // union habit days, local moods win on the same day, adopt cloud profile if this device has none
+    if (!c || typeof c !== 'object') return;
+    for (const [k, ids] of Object.entries(c.logs || {})) state.logs[k] = [...new Set([...(state.logs[k] || []), ...ids])].filter(id => actById[id]);
+    state.moods = { ...(c.moods || {}), ...state.moods };
+    state.badges = { ...(c.badges || {}), ...(state.badges || {}) };
+    const hadProfile = !!state.profile; state.profile ??= c.profile; save();
+    if (!state.profile) return;
+    if (!hadProfile) { $('#onboarding').hidden = true; boot(); } else route();
+  },
+};
