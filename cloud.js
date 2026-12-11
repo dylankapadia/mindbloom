@@ -9,6 +9,7 @@
   document.body.append(back);
   const body = $('#acctBody', back);
   let user = null, status = '', pushTimer = null, pulling = false, notice = '';
+  const GOOGLE = !!(window.MINDBLOOM || {}).ENABLE_GOOGLE;
   const perm = u => !!u && !u.is_anonymous;
   const redirect = () => location.origin + location.pathname;
   const sb = () => C.client();
@@ -49,11 +50,11 @@
         <div class="acct-actions"><button class="btn" id="acOut">Sign out</button><button class="btn ghost" id="acDl">⬇️ Download my data</button><button class="btn ghost danger" id="acDel">Delete account &amp; data</button></div><small class="acct-priv">${PRIVACY}</small>`;
     } else {
       acct.innerHTML = `<h3>Save your garden ☁️</h3><p class="acct-status" style="color:var(--muted)">Sign in to keep your habits and profile safe and use them on any device. It's free.</p>
-        <button class="btn google" id="acG">Continue with Google</button><div class="or">or</div>
+        ${GOOGLE ? '<button class="btn google" id="acG">Continue with Google</button><div class="or">or</div>' : ''}
         <form id="acF" class="join-row"><input class="ob-input" id="acE" type="email" required placeholder="you@email.com" autocomplete="email" style="font-size:1rem;padding:12px"><button class="btn" type="submit">Email me a link</button></form>
         <p class="acct-status" id="acN">${notice}</p><small class="acct-priv">${PRIVACY}</small>
         <div class="acct-actions"><button class="btn ghost" id="acDl">⬇️ Download my local data</button></div>`;
-      $('#acG').addEventListener('click', google);
+      $('#acG')?.addEventListener('click', google);
       $('#acF').addEventListener('submit', e => { e.preventDefault(); emailLink($('#acE').value.trim()); });
     }
     $('#acDl')?.addEventListener('click', download); $('#acOut')?.addEventListener('click', signOut); $('#acDel')?.addEventListener('click', del);

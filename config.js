@@ -3,4 +3,5 @@
 window.MINDBLOOM = {
   SUPABASE_URL: 'https://bjwrlgnmfcdwremdtitb.supabase.co',
   SUPABASE_ANON_KEY: 'sb_publishable_ANvyXYZihYrFUBILcwIlxQ_D-ASev8Y',
+  ENABLE_GOOGLE: false,   // set to true after adding Google in Supabase -> Authentication -> Providers
 };
