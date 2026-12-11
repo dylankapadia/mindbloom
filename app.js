@@ -540,5 +540,11 @@ function boot() {
   route();
 }
 addEventListener('hashchange', route);
+addEventListener('mindbloom:log', e => { // lets other widgets (e.g. Reflect chat) award a habit once per day
+  const id = e.detail?.id, a = actById[id], k = dayKey(); if (!a || !state.profile) return;
+  if (dayActs(k).includes(id)) return toast(`${a.em} Already logged today. Nice consistency!`);
+  state.logs[k] = [...dayActs(k), id]; save(); Community.sync(computeStats()); refreshPill(true); confetti(40); toast(`${a.em} +${a.pts} points for ${a.name.toLowerCase()}`);
+  if (/^#\/tracker\/?$/.test(location.hash)) route();
+});
 $('#pointsPill').addEventListener('click', () => { location.hash = '#/tracker/stats'; });
 state.profile ? boot() : startOnboarding();

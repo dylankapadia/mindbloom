@@ -217,3 +217,15 @@ main{max-width:1060px;margin:0 auto;padding:28px clamp(16px,4vw,32px) 120px;anim
 .ask-foot{padding:0 16px 12px;color:var(--muted);font-size:.7rem;text-align:center}
 @media (max-width:640px){.ask-panel{right:12px;left:12px;width:auto;bottom:12px}}
 body:has(#onboarding:not([hidden])) .ask-fab{display:none}
+
+/* Ask AI: modes */
+.ask-tabs{display:flex;gap:6px;padding:8px 12px 0;background:var(--card)}
+.ask-tab{flex:1;padding:8px 6px;border-radius:12px 12px 0 0;font-weight:700;font-size:.88rem;color:var(--muted);border-bottom:3px solid transparent}
+.ask-tab.on{color:var(--ink);border-bottom-color:var(--lilac)}
+.ask-notice{margin:8px 14px 0;padding:8px 12px;border-radius:12px;font-size:.74rem;line-height:1.35;background:color-mix(in srgb,var(--lilac) 22%,var(--card));color:var(--ink)}
+.ask-stack{flex:1;min-height:0;display:flex;flex-direction:column}
+.ask-stack .ask-log{flex:1}
+.ask-tools{padding:0 14px 6px}.ask-tools .filter{font-size:.78rem;padding:6px 12px}
+.ask-panel.reflect .ask-head{background:linear-gradient(135deg,var(--lilac),var(--rose));color:#2b1a4a}
+.ask-panel.reflect .bubble.me{background:#8b5cf6}
+.bubble.crisis{background:color-mix(in srgb,var(--peach) 28%,var(--card));border:2px solid var(--peach)}
