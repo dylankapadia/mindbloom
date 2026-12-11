@@ -14,7 +14,7 @@
   const redirect = () => location.origin + location.pathname;
   const sb = () => C.client();
   const photo = () => { const u = user?.user_metadata?.avatar_url || user?.user_metadata?.picture; return /^https:\/\//.test(u || '') ? u : ''; };
-  const PRIVACY = 'What we store when you sign in: your email, your habit log, mood check-ins and badges, plus (if you join the community) your display name, avatar, points and posts. Nothing is sold or shared. You can download or permanently delete all of it below.';
+  const PRIVACY = 'What we store when you sign in: your email, your habit log, mood check-ins and badges, plus (if you join the community) your display name, avatar, points and posts. Nothing is sold or shared. You can download or permanently delete all of it below. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a>';
 
   function fillAvatar(node, me) {
     node.replaceChildren();
