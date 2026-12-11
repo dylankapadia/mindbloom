@@ -124,7 +124,8 @@ function computeStats() {
   const pillarScore = Object.fromEntries(Object.entries(cov).map(([p, n]) => [p, Math.min(1, n / 5)]));
   const mind = Math.round(Object.values(pillarScore).reduce((a, b) => a + b, 0) / 4 * 100);
   const level = Math.floor(Math.sqrt(total / 40)) + 1;
-  return { total, totalActs, counts, streak, best, fullDay, pillarScore, mind, level,
+  let week = 0; for (let i = 0; i < 7; i++) week += dayPoints(dayKey(addDays(new Date(), -i)));
+  return { week, total, totalActs, counts, streak, best, fullDay, pillarScore, mind, level,
     levelFloor: 40 * (level - 1) ** 2, levelNext: 40 * level ** 2 };
 }
 
@@ -286,7 +287,7 @@ function drawToday(body) {
     const adding = !list.has(id); adding ? list.add(id) : list.delete(id);
     state.logs[k] = [...list]; save();
     const after = computeStats();
-    draw(); refreshPill(adding);
+    draw(); refreshPill(adding); Community.sync(after);
     if (adding) {
       const a = actById[id]; confetti(40); toast(`${a.em} +${a.pts} points. Nice work!`);
       if (after.level > before.level) setTimeout(() => { confetti(200); toast(`🎉 Level ${after.level}: ${LEVELS[Math.min(after.level - 1, 9)]}!`); }, 900);
@@ -348,7 +349,7 @@ function drawStats(body) {
   $('#shareBtn').addEventListener('click', () => shareCard(s));
   $('#demoBtn').addEventListener('click', () => {
     if (Object.keys(state.logs).length && !confirm('Replace your logged habits with a sample week? (Your name and goals stay.)')) return;
-    loadDemo(); toast('✨ Demo week loaded'); confetti(80); route();
+    loadDemo(); Community.sync(computeStats()); toast('✨ Demo week loaded'); confetti(80); route();
   });
   requestAnimationFrame(() => requestAnimationFrame(() => { const r = $('#ring'); if (r) r.style.strokeDashoffset = circ * (1 - s.mind / 100); }));
   $('#resetBtn').addEventListener('click', () => { if (confirm('Erase all your Mindbloom data on this device?')) { localStorage.removeItem(STORE); location.hash = ''; location.reload(); } });
@@ -400,6 +401,92 @@ function shareCard(s) {
     toast('📸 Saved your week card!');
   });
 }
+
+/* COMMUNITY */
+const AVATARS = ['🌱', '🌻', '🦋', '🐢', '🦊', '🍀', '🌈', '🪴', '🐝', '🌸', '🐙', '☀️'];
+const PROMPTS = ['Today I\'m grateful for…', 'A small win:', 'Something that made me smile:', 'I\'m proud of…'];
+const ago = t => { const m = Math.max(1, Math.round((Date.now() - t) / 6e4)); return m < 60 ? m + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd'; };
+
+views.community = async function (root, sub) {
+  const feed = sub === 'feed';
+  root.innerHTML = `<div class="page-head"><h1>🫂 Community</h1><p>Cheer each other on. Climb the leaderboard and share something good.</p></div>
+    ${Community.live ? '' : `<div class="note">🧪 <b>Demo community.</b> These members and posts are samples, and your own posts stay on this device. Connect the free Supabase backend (see README) to go live for everyone.</div>`}
+    <div class="tabs"><button class="${feed ? '' : 'on'}" data-tab="board">🏆 Leaderboard</button><button class="${feed ? 'on' : ''}" data-tab="feed">💛 Wall of joy</button></div>
+    <div id="joinSlot"></div><div id="comBody"><div class="skeleton"></div></div>`;
+  $$('[data-tab]', root).forEach(b => b.addEventListener('click', () => { location.hash = b.dataset.tab === 'feed' ? '#/community/feed' : '#/community'; }));
+  try { await Community.init(); } catch (e) { $('#comBody').innerHTML = `<div class="card">Couldn't connect to the community right now 🌧️ ${esc(e.message)}</div>`; return; }
+  let me = await Community.getMe();
+  if (me) Community.sync(computeStats());
+  const joinCard = () => {
+    $('#joinSlot').innerHTML = me ? '' : `<div class="card join-card"><h3>Join the community 🌱</h3><p style="color:var(--muted);margin:6px 0 14px">Pick a name and an avatar. Only your name, avatar, points and streak are shown, and you can leave any time by resetting your data.</p>
+      <div class="avatars">${AVATARS.map((a, i) => `<button class="mood ${i === 0 ? 'on' : ''}" data-av="${a}" aria-label="Avatar ${a}">${a}</button>`).join('')}</div>
+      <div class="join-row"><input class="ob-input" id="comName" maxlength="20" placeholder="Display name" value="${esc(state.profile.name)}" style="font-size:1.1rem;padding:12px"><button class="btn" id="joinBtn">Join ✨</button></div></div>`;
+    if (me) return;
+    let av = AVATARS[0];
+    $$('[data-av]').forEach(b => b.addEventListener('click', () => { av = b.dataset.av; $$('[data-av]').forEach(x => x.classList.toggle('on', x === b)); }));
+    $('#joinBtn').addEventListener('click', async () => {
+      const name = $('#comName').value.trim(); const bad = name.length < 2 ? 'Name needs at least 2 characters' : Community.checkText(name);
+      if (bad) return toast(bad);
+      $('#joinBtn').disabled = true;
+      try { me = await Community.join({ name, avatar: av }); await Community.sync(computeStats()); confetti(100); toast(`${av} Welcome, ${name}!`); joinCard(); show(); }
+      catch (e) { $('#joinBtn').disabled = false; toast('Couldn\'t join: ' + (e.message || 'try again')); }
+    });
+  };
+  const show = () => (feed ? showFeed : showBoard)();
+
+  async function showBoard() {
+    const body = $('#comBody'); let kind = Community.kind || 'week';
+    const render = async () => {
+      let rows; try { rows = await Community.leaderboard(kind); } catch (e) { body.innerHTML = `<div class="card">Couldn't load the leaderboard: ${esc(e.message)}</div>`; return; }
+      const medal = ['🥇', '🥈', '🥉'];
+      body.innerHTML = `<div class="filters">${[['week', 'This week'], ['all', 'All-time'], ['new', 'Newest members']].map(([k, l]) => `<button class="filter ${k === kind ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}</div>
+        <div class="card board">${rows.length ? rows.map((r, i) => `<div class="lb-row ${r.me ? 'me' : ''}" style="animation:rise .4s ${i * 35}ms both">
+          <span class="rank">${kind === 'new' ? '🆕' : medal[i] || i + 1}</span><span class="av">${esc(r.avatar)}</span>
+          <div class="who"><b>${esc(r.name)}${r.me ? ' (you)' : ''}</b><small>${PLANTS[Math.min(r.level - 1, 9)]} Level ${r.level} · 🔥 ${r.streak}d</small></div>
+          <span class="score">${kind === 'week' ? r.week : r.total}<small> pts</small></span></div>`).join('') : '<p style="padding:18px">No one here yet. Be the first! 🌟</p>'}</div>
+        <p style="color:var(--muted);font-size:.85rem;text-align:center;margin-top:12px">Points are self-reported from each member's tracker, so this is a friendly board, not a competition with prizes.</p>`;
+      $$('[data-k]', body).forEach(b => b.addEventListener('click', () => { kind = b.dataset.k; Community.kind = kind; render(); }));
+    };
+    render();
+  }
+
+  async function showFeed() {
+    const body = $('#comBody');
+    body.innerHTML = `<div class="card composer"><textarea id="postText" maxlength="280" rows="3" placeholder="${me ? 'Share something positive…' : 'Join the community to post'}" ${me ? '' : 'disabled'}></textarea>
+      <div class="chips">${PROMPTS.map(p => `<button class="filter" data-p="${esc(p)}" ${me ? '' : 'disabled'}>${esc(p)}</button>`).join('')}</div>
+      <div class="join-row"><small id="count" style="color:var(--muted)">0 / 280</small><button class="btn" id="postBtn" ${me ? '' : 'disabled'}>Post 💛</button></div></div>
+      <div id="posts" style="display:grid;gap:14px;margin-top:18px"><div class="skeleton" style="height:120px"></div></div>`;
+    const ta = $('#postText');
+    ta.addEventListener('input', () => { $('#count').textContent = `${ta.value.length} / 280`; });
+    $$('[data-p]', body).forEach(b => b.addEventListener('click', () => { ta.value = b.dataset.p + ' '; ta.focus(); ta.dispatchEvent(new Event('input')); }));
+    const draw = async () => {
+      let list; try { list = await Community.posts(); } catch (e) { $('#posts').innerHTML = `<div class="card">Couldn't load posts: ${esc(e.message)}</div>`; return; }
+      $('#posts').innerHTML = list.length ? list.map(p => `<article class="card post" data-id="${esc(p.id)}"><div class="post-head"><span class="av">${esc(p.avatar)}</span><b>${esc(p.name)}</b><small>${ago(p.created)}</small></div>
+        <p>${esc(p.body)}</p><div class="post-actions"><button class="heart ${p.hearted ? 'on' : ''}" data-heart aria-pressed="${p.hearted}">${p.hearted ? '💛' : '🤍'} <span>${p.hearts}</span></button>
+        ${p.mine ? '<button data-del>Delete</button>' : '<button data-report title="Report">⚑ Report</button>'}</div></article>`).join('') : '<div class="card">Be the first to share something good ✨</div>';
+    };
+    $('#postBtn').addEventListener('click', async () => {
+      const t = ta.value.trim(), bad = Community.checkText(t); if (bad) return toast(bad);
+      $('#postBtn').disabled = true;
+      try {
+        await Community.post(t); ta.value = ''; $('#count').textContent = '0 / 280'; confetti(50);
+        const k = dayKey(); if (!dayActs(k).includes('kind')) { state.logs[k] = [...dayActs(k), 'kind']; save(); Community.sync(computeStats()); refreshPill(true); toast('💌 Posted! +10 points for spreading kindness'); } else toast('💛 Posted!');
+        await draw();
+      } catch (e) { toast(e.message || 'Couldn\'t post'); }
+      $('#postBtn').disabled = false;
+    });
+    $('#posts').addEventListener('click', async e => {
+      const card = e.target.closest('.post'); if (!card) return; const id = card.dataset.id;
+      try {
+        if (e.target.closest('[data-heart]')) { if (!me) return toast('Join to send hearts 💛'); const on = !e.target.closest('[data-heart]').classList.contains('on'); await Community.heart(/^\d+$/.test(id) ? +id : id, on); await draw(); }
+        else if (e.target.closest('[data-del]')) { if (confirm('Delete this post?')) { await Community.remove(/^\d+$/.test(id) ? +id : id); await draw(); } }
+        else if (e.target.closest('[data-report]')) { if (!me) return toast('Join to report posts'); await Community.report(/^\d+$/.test(id) ? +id : id); toast('Thanks, we\'ll take a look 🙏'); await draw(); }
+      } catch (err) { toast(err.message || 'Something went wrong'); }
+    });
+    draw();
+  }
+  joinCard(); show();
+};
 
 /* TIPS */
 let tipFilter = 'All', breathTimer = null;

@@ -166,3 +166,32 @@ main{max-width:1060px;margin:0 auto;padding:28px clamp(16px,4vw,32px) 120px;anim
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Community */
+.join-card{margin-bottom:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--lilac) 30%,var(--card)),color-mix(in srgb,var(--rose) 22%,var(--card)))}
+.avatars{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.avatars .mood{width:50px;height:50px;font-size:1.6rem}
+.join-row{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.join-row .ob-input{flex:1;text-align:left}
+.board{padding:10px}
+.lb-row{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:16px;transition:.2s}
+.lb-row:hover{background:var(--bg);transform:translateX(4px)}
+.lb-row.me{background:color-mix(in srgb,var(--sun) 30%,var(--card));outline:2px solid var(--sun)}
+.lb-row .rank{width:34px;text-align:center;font:600 1.3rem var(--font-d)}
+.av{font-size:1.7rem;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--bg);border:2px solid var(--line);flex:none}
+.who{flex:1;min-width:0}.who b{display:block;font-family:var(--font-d);font-size:1.05rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who small{color:var(--muted)}
+.score{font:700 1.4rem var(--font-d)}.score small{font:500 .8rem var(--font-b);color:var(--muted)}
+.composer textarea{width:100%;resize:vertical;font:inherit;font-size:1.05rem;padding:14px;border-radius:16px;border:3px solid var(--line);background:var(--bg);color:var(--ink)}
+.composer textarea:focus{outline:none;border-color:var(--mint-d)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chips .filter{font-size:.8rem;padding:6px 12px}
+.post{animation:rise .4s both}
+.post-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.post-head .av{width:38px;height:38px;font-size:1.3rem}.post-head small{color:var(--muted);margin-left:auto}
+.post p{font-size:1.05rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.post-actions{display:flex;justify-content:space-between;margin-top:12px;color:var(--muted);font-size:.85rem}
+.heart{font-size:1.05rem;padding:6px 14px;border-radius:999px;background:var(--bg);border:2px solid var(--line);transition:.2s}
+.heart:hover{transform:scale(1.08)}.heart.on{border-color:var(--sun);background:color-mix(in srgb,var(--sun) 30%,var(--card));animation:pop .35s}
+.post-actions button:not(.heart):hover{color:var(--ink);text-decoration:underline}
+@media (max-width:640px){.join-row{flex-direction:column;align-items:stretch}.nav a span{display:none}}
